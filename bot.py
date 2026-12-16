@@ -29,13 +29,17 @@ def mention(user_id: int, name: str) -> str:
 
 @dp.message(Command("start", "help"))
 async def help_cmd(message: types.Message):
+    if message.chat.type == "private":
+        return await message.answer(
+            "✅ Tayyor! Endi sizga qo'yilgan eslatmalar shu yerga keladi.")
     await message.answer(
         "<b>Eslatma boti</b>\n\n"
         "O'zingizga:\n<code>/eslatma 18:30 Dori ichish</code>\n\n"
         "Boshqa a'zoga: uning xabariga <b>reply</b> qilib shu buyruqni yozing.\n\n"
         "/royxat - guruhdagi eslatmalar\n"
         "/ochir 3 - 3-raqamli eslatmani o'chirish\n\n"
-        "Eslatma har kuni shu vaqtda yuboriladi."
+        "Eslatma har kuni shu vaqtda yuboriladi. Shaxsiyda olish uchun "
+        "har bir a'zo botga yozib /start bosishi kerak."
     )
 
 
@@ -96,10 +100,15 @@ async def scheduler():
             (hhmm, today)).fetchall()
         for rid, chat_id, user_id, name, text in rows:
             try:
-                await bot.send_message(
-                    chat_id, f"⏰ {mention(user_id, name)}, eslatma:\n{text}")
-            except Exception as e:
-                print("Xato:", e)
+                await bot.send_message(user_id, f"⏰ Eslatma:\n{text}")
+            except Exception:
+                try:
+                    await bot.send_message(
+                        chat_id,
+                        f"⏰ {mention(user_id, name)}, eslatma:\n{text}\n\n"
+                        "Shaxsiyda olish uchun botga yozib /start bosing.")
+                except Exception as e:
+                    print("Xato:", e)
             db.execute("UPDATE reminders SET last_sent=? WHERE id=?", (today, rid))
             db.commit()
         await asyncio.sleep(20)
